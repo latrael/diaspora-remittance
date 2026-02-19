@@ -1,7 +1,7 @@
 # Diaspora Remit — Cross-Border Remittance on Base
 
 > **EthDenver 2026 Hackathon Project**
-> Send money from France → Morocco in minutes, not days. $0.30 fee vs $8+ with traditional services.
+> Send money from the US or Europe to North Africa in minutes. 0.3% fee vs 6–8% with traditional services.
 
 ![Base](https://img.shields.io/badge/Base-0052FF?style=for-the-badge&logo=coinbase&logoColor=white)
 ![Solidity](https://img.shields.io/badge/Solidity-363636?style=for-the-badge&logo=solidity&logoColor=white)
@@ -11,22 +11,22 @@
 
 ## Problem
 
-International remittances to North Africa are **slow (1–3 days)** and **expensive (6–8% fees)**. A Moroccan diaspora member in France sending $100 home pays $8+ through Western Union and waits days. Mobile money works great locally but doesn't bridge borders.
+The North African diaspora — 6M+ Algerians, 5M+ Moroccans, and millions more living across the US, France, Germany, and the UK — sends an estimated **$50 billion home every year**. They lose **$3–4 billion** in fees and FX markups to incumbents like Western Union and bank wires. Mobile money (BaridiMob, CCP, Orange Money, Wafacash) works great locally but doesn't bridge borders.
 
 ## Solution
 
 **Diaspora Remit** uses stablecoin escrow on Base L2 to bridge crypto wallets and mobile money:
 
-1. **Sender** deposits USDC into an on-chain escrow contract
-2. **Liquidity Provider** (local operator) sees the order and delivers local currency via mobile money (Orange Money, CIH, Wafacash, etc.)
-3. **Escrow releases** USDC to the LP once they confirm payout
+1. **Sender** deposits USDC into an on-chain escrow contract from any wallet in the US or Europe
+2. **Liquidity Provider** (local operator) sees the order and delivers local currency via mobile money (BaridiMob, CCP, Orange Money, Wafacash, etc.)
+3. **Escrow releases** USDC to the LP once they confirm payout on-chain
 
-A small platform fee (0.30% — ~$0.30 on $100) covers gas costs. Total cost is **95%+ cheaper** than traditional remittance.
+A small platform fee (0.30% — ~$0.30 on $100) covers gas costs. Total cost is **95%+ cheaper** than traditional remittance services.
 
 ```
 ┌──────────┐     USDC      ┌──────────────┐    Local     ┌──────────────┐
 │  Sender  │ ──────────── > │   Escrow     │  currency   │  Recipient   │
-│ (France) │                │  (Base L2)   │ <────────── │  (Morocco)   │
+│(US / EU) │                │  (Base L2)   │ <────────── │(DZ / MA / TN)│
 └──────────┘                └──────┬───────┘  via mobile  └──────────────┘
                                    │          money
                                    │ USDC
@@ -37,13 +37,23 @@ A small platform fee (0.30% — ~$0.30 on $100) covers gas costs. Total cost is 
                             └──────────────┘
 ```
 
-## Demo Corridor
+## Demo Corridors
+
+The demo supports two primary corridors (Algeria default, Morocco secondary):
+
+| Source | Destination | Provider | Rate | Fee (Diaspora Remit) | Fee (Western Union) |
+|---|---|---|---|---|---|
+| 🇺🇸 USA / 🇫🇷 France | 🇩🇿 **Algeria** | BaridiMob, CCP | 1 EUR ≈ DA 145 | **0.30%** | ~7% |
+| 🇩🇪 Germany / 🇬🇧 UK | 🇲🇦 **Morocco** | Orange Money, CIH, Wafacash | 1 EUR ≈ MAD 10.8 | **0.30%** | ~7% |
+| 🇨🇦 Canada | 🇹🇳 Tunisia | Moov Money | 1 CAD ≈ DT 2.3 | **0.30%** | ~7% |
+
+**Example:** sending $200 from the US to Algeria — Western Union charges ~$14. Diaspora Remit charges **$0.60**.
 
 | | Traditional (Western Union) | Diaspora Remit |
 |---|---|---|
-| **Fee** | ~$8.00 (6.8%) | ~$0.30 (0.30%) |
+| **Fee** | ~$14 (7%) | ~$0.60 (0.30%) |
 | **Speed** | 1–3 business days | < 5 minutes |
-| **Corridor** | France → Morocco | France → Morocco |
+| **FX markup** | 2–4% above mid-market | 0% (USDC pegged) |
 
 ## Tech Stack
 
@@ -69,12 +79,12 @@ Circle does not provide a public faucet for USDC on Base Sepolia. To enable a fu
 
 ## Deployed Contracts (Base Sepolia)
 
-> **Update these after deployment:**
-
 | Contract | Address |
 |---|---|
-| RemittanceEscrow | `0x...` |
-| MockUSDC | `0x...` |
+| RemittanceEscrow | [`0x5D00944A236f5F4C81f50f2a31A43c8359E8299A`](https://sepolia.basescan.org/address/0x5D00944A236f5F4C81f50f2a31A43c8359E8299A#code) |
+| MockUSDC | [`0xCBADEB039eCA1293b1979D57BA8bD479d8065a9F`](https://sepolia.basescan.org/address/0xCBADEB039eCA1293b1979D57BA8bD479d8065a9F#code) |
+
+Both contracts are **verified on BaseScan**.
 
 ## Project Structure
 
@@ -166,17 +176,19 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Demo Flow
 
-### As Sender (France 🇫🇷)
+### As Sender (US / Europe 🌍)
 1. Go to `/faucet` → mint yourself 1000 test USDC
-2. Go to `/send` → enter $100, recipient phone (+212...), select Morocco & Orange Money
-3. Approve USDC spend → confirm the `createRemittance` transaction
-4. See confirmation with fee breakdown and BaseScan link
+2. Go to `/send` → enter $100, recipient phone (`+213 5...`), select **Algeria** & **BaridiMob** (default)
+3. Or switch to **Morocco** and choose **Orange Money** or **Wafacash**
+4. Approve USDC spend → confirm the `createRemittance` transaction
+5. See confirmation with status timeline, fee breakdown, BaseScan link, and mock SMS notification
 
-### As Liquidity Provider (Morocco 🇲🇦)
-1. Go to `/provider` → see the pending remittance
-2. *(Off-chain)* Send MAD to recipient via mobile money
-3. Click "Complete Payout" → escrow releases USDC to your wallet
-4. See your earned amount update
+### As Liquidity Provider (Algeria 🇩🇿 / Morocco 🇲🇦)
+1. Go to `/provider` → connect the approved LP wallet
+2. See the pending order in the queue with recipient phone, provider, and age
+3. *(Off-chain)* Send DZD/MAD to recipient via BaridiMob / CCP / Orange Money
+4. Click **Confirm** → escrow releases USDC to your wallet
+5. See your settled total update in the KPI strip
 
 ## Smart Contract Details
 
@@ -206,7 +218,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 1. **Single LP per remittance** — Each remittance is assigned to one specific LP at creation time. In production, an order book or matching system would be needed.
 2. **Off-chain mobile money** — The actual mobile money transfer happens off-chain. The LP is trusted to send local currency before clicking "Complete." In production, this would integrate with mobile money APIs (Orange Money API, etc.) and potentially use an oracle for confirmation.
-3. **Mock exchange rates** — The exchange rates shown in the UI (1 USD ≈ 10.05 MAD) are hardcoded mocks. Production would use a price oracle (Chainlink, API3, etc.).
+3. **Mock exchange rates** — The exchange rates shown in the UI (e.g. 1 USD ≈ DA 134, 1 EUR ≈ MAD 10.8) are hardcoded mocks. Production would use a price oracle (Chainlink, API3, etc.).
 4. **Owner = LP for demo** — The deploy script uses the contract owner as the fallback LP. For a real demo with two separate flows, set `DEMO_LP_ADDRESS` in `.env` to a second wallet address.
 5. **No KYC/AML** — This is a hackathon prototype. Production would require identity verification, transaction limits, and compliance with local regulations.
 6. **No dispute resolution** — If the LP doesn't pay, the sender must cancel. Production would include timeouts, escrow expiry, and arbitration.
